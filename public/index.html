@@ -78,6 +78,7 @@ tr.below td{background:var(--warn-bg)}
    <button id="bOpen" title="Mở tệp dự án .json">Mở</button><button id="bSave" title="Lưu dự án .json">Lưu</button></div>
   <div class="tg pri"><button id="bRun" title="Tính toán (Ctrl+Enter)">▶ Tính toán</button></div>
   <div class="tg"><button id="bDoc">Word</button><button id="bXls">Excel</button><button id="bPng">Hình</button><button id="bPrint">In</button></div>
+  <div class="tg"><button id="bOut" title="Đăng xuất">Đăng xuất</button></div>
  </div>
  <input type="file" id="fOpen" accept=".json,application/json" hidden>
 </header>
@@ -103,6 +104,7 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 async function api(op, body) {
   let r; try { r = await fetch('/api/' + op, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), cache: 'no-store' }); }
   catch { throw new Error('Không kết nối được máy chủ tính toán'); }
+  if (r.status === 401) { location.href = '/login'; throw new Error('Cần đăng nhập lại'); }
   const j = await r.json().catch(() => null);
   if (!r.ok || !j) throw new Error((j && j.error) || ('Máy chủ trả lỗi ' + r.status));
   return j;
@@ -471,6 +473,7 @@ $('#bXls').onclick = () => R && download(fname('.xls'), toXLS(), 'application/vn
 $('#bPng').onclick = () => { selectTab('tq'); setTimeout(() => $('#cvSec').toBlob(b => download(fname('.png'), b)), 50); };
 $('#bPrint').onclick = () => print();
 $('#bRun').onclick = run;
+$('#bOut').onclick = () => { location.href = '/logout'; };
 document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') run(); });
 
 async function loadPreset(id) {

@@ -2,6 +2,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const calc = require('./calc/engine');
 
 const PORT = process.env.PORT || 3000;
@@ -31,6 +32,72 @@ function send(res, code, body, type = 'application/json; charset=utf-8') {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', ...SEC });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
+
+
+// ================= Đăng nhập =================
+// Tài khoản đặt bằng biến môi trường (không lưu trong mã nguồn):
+//   APP_USERS = "ten1:matkhau1,ten2:matkhau2"   hoặc   APP_USER + APP_PASSWORD
+//   SESSION_SECRET = chuỗi ngẫu nhiên dài (để phiên không mất khi khởi động lại)
+const USERS = new Map();
+(process.env.APP_USERS || '').split(',').map(s => s.trim()).filter(Boolean).forEach(p => {
+  const i = p.indexOf(':'); if (i > 0) USERS.set(p.slice(0, i).trim(), p.slice(i + 1));
+});
+if (process.env.APP_PASSWORD) USERS.set(process.env.APP_USER || 'admin', process.env.APP_PASSWORD);
+const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const SESSION_HOURS = Number(process.env.SESSION_HOURS) || 12;
+const COOKIE = 'lunpvd_s';
+if (!USERS.size) console.warn('CẢNH BÁO: chưa đặt APP_USERS hoặc APP_PASSWORD, web sẽ bị khóa.');
+
+const sign = v => crypto.createHmac('sha256', SECRET).update(v).digest('base64url');
+const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+function makeToken(user) {
+  const payload = Buffer.from(JSON.stringify({ u: user, e: Date.now() + SESSION_HOURS * 3600e3 })).toString('base64url');
+  return payload + '.' + sign(payload);
+}
+function readUser(req) {
+  const m = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith(COOKIE + '='));
+  if (!m) return null;
+  const [payload, sig] = m.slice(COOKIE.length + 1).split('.');
+  if (!payload || !sig || !safeEq(sig, sign(payload))) return null;
+  try { const d = JSON.parse(Buffer.from(payload, 'base64url').toString()); return d.e > Date.now() && USERS.has(d.u) ? d.u : null; }
+  catch { return null; }
+}
+function checkPassword(user, pass) {
+  const real = USERS.get(user);
+  // so sánh trên băm để thời gian không phụ thuộc độ dài
+  const h = s => crypto.createHash('sha256').update(String(s)).digest();
+  return real != null && crypto.timingSafeEqual(h(real), h(pass));
+}
+// chặn dò mật khẩu: tối đa 8 lần sai / 15 phút / địa chỉ IP
+const FAILS = new Map();
+const ipOf = req => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+function tooMany(ip) {
+  const f = FAILS.get(ip); if (!f) return false;
+  if (Date.now() - f.t > 15 * 60e3) { FAILS.delete(ip); return false; }
+  return f.n >= 8;
+}
+function noteFail(ip) { const f = FAILS.get(ip) || { n: 0, t: Date.now() }; f.n++; FAILS.set(ip, f); }
+const secureCookie = req => (req.headers['x-forwarded-proto'] || '').includes('https') ? '; Secure' : '';
+
+function loginPage(msg = '') {
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Đăng nhập · LÚN-PVD</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#eef1f4;font:14px "Segoe UI",system-ui,sans-serif;color:#15212c}
+form{background:#fff;border:1px solid #d6dde4;border-radius:10px;padding:26px 28px;width:min(340px,92vw);box-shadow:0 4px 18px rgba(0,0,0,.06)}
+h1{font-size:18px;margin:0 0 4px}p{color:#5d6c7b;margin:0 0 16px}label{display:block;margin:10px 0 4px;font-size:13px}
+input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d6dde4;border-radius:6px;font:inherit}
+button{margin-top:16px;width:100%;padding:9px;border:0;border-radius:6px;background:#1f5fae;color:#fff;font-weight:600;font:inherit;cursor:pointer}
+.err{background:#fbeae8;color:#b9382b;border-radius:6px;padding:7px 10px;margin-bottom:8px}</style></head>
+<body><form method="post" action="/login"><h1>LÚN-PVD</h1><p>Tính lún xử lý nền bằng bấc thấm</p>${msg ? `<div class="err">${msg}</div>` : ''}
+<label for="u">Tên đăng nhập</label><input id="u" name="u" autocomplete="username" required autofocus>
+<label for="p">Mật khẩu</label><input id="p" name="p" type="password" autocomplete="current-password" required>
+<button type="submit">Đăng nhập</button></form></body></html>`;
+}
+const LOGIN_SEC = { ...SEC, 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" };
+function sendLogin(res, code, msg, extra = {}) {
+  res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...LOGIN_SEC, ...extra });
+  res.end(loginPage(msg));
+}
+function redirect(res, to, extra = {}) { res.writeHead(303, { Location: to, 'Cache-Control': 'no-store', ...SEC, ...extra }); res.end(); }
 
 const OPS = {
   validate: b => ({ errs: calc.validate(calc.sanitize(b.p)) }),
@@ -75,8 +142,29 @@ const OPS = {
 
 http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  if (req.method === 'GET' && (url === '/' || url === '/index.html')) return send(res, 200, INDEX, 'text/html; charset=utf-8');
   if (req.method === 'GET' && url === '/health') return send(res, 200, { ok: true });
+  if (url === '/login' && req.method === 'GET') return readUser(req) ? redirect(res, '/') : sendLogin(res, 200, USERS.size ? '' : 'Web chưa được đặt mật khẩu (biến APP_USERS / APP_PASSWORD).');
+  if (url === '/login' && req.method === 'POST') {
+    const ip = ipOf(req);
+    if (tooMany(ip)) return sendLogin(res, 429, 'Sai quá nhiều lần. Thử lại sau 15 phút.');
+    const chunks = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > 4096) req.destroy(); else chunks.push(c); });
+    req.on('end', () => {
+      const f = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+      const u = (f.get('u') || '').trim(), p = f.get('p') || '';
+      if (!checkPassword(u, p)) { noteFail(ip); return sendLogin(res, 401, 'Tên đăng nhập hoặc mật khẩu không đúng.'); }
+      FAILS.delete(ip);
+      redirect(res, '/', { 'Set-Cookie': `${COOKIE}=${makeToken(u)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}${secureCookie(req)}` });
+    });
+    return;
+  }
+  if (url === '/logout') return redirect(res, '/login', { 'Set-Cookie': `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureCookie(req)}` });
+  // mọi trang và API khác đều cần đăng nhập
+  if (!readUser(req)) {
+    if (url.startsWith('/api/')) return send(res, 401, { error: 'Phiên đăng nhập đã hết, hãy tải lại trang để đăng nhập.' });
+    return redirect(res, '/login');
+  }
+  if (req.method === 'GET' && (url === '/' || url === '/index.html')) return send(res, 200, INDEX, 'text/html; charset=utf-8');
   const m = url.match(/^\/api\/([a-z]+)$/);
   if (req.method !== 'POST' || !m || !Object.prototype.hasOwnProperty.call(OPS, m[1]))
     return send(res, 404, 'Không tìm thấy', 'text/plain; charset=utf-8');

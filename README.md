@@ -21,10 +21,24 @@ npm test              # so kết quả với giá trị Excel gốc của 44 h�
 ```
 Cần Node.js 20 trở lên, không cần cài thư viện.
 
+## Đăng nhập
+Toàn bộ trang và API đều cần đăng nhập. Tài khoản đặt bằng biến môi trường, không nằm trong mã nguồn:
+
+| Biến | Ví dụ | Ý nghĩa |
+|---|---|---|
+| `APP_USERS` | `nghia:MatKhauDai123,dongnghiep:MatKhauKhac456` | Danh sách tài khoản `tên:mật khẩu`, cách nhau dấu phẩy |
+| `APP_USER`, `APP_PASSWORD` | `admin`, `MatKhauDai123` | Cách khác khi chỉ có một tài khoản |
+| `SESSION_SECRET` | chuỗi ngẫu nhiên ≥ 32 ký tự | Ký phiên đăng nhập; đặt cố định để không bị đăng xuất khi máy chủ khởi động lại |
+| `SESSION_HOURS` | `12` | Thời gian giữ đăng nhập (giờ) |
+
+Chạy trên máy: `APP_PASSWORD=thu123 node server.js`, đăng nhập tên `admin`.
+Sai mật khẩu 8 lần trong 15 phút từ một địa chỉ sẽ bị khóa tạm.
+
 ## Đưa lên Render
 1. Render → **New → Web Service** → chọn repo này.
 2. Runtime **Node**, Build command `npm install`, Start command `npm start`, Instance **Free** (hoặc Starter).
-3. Bấm **Deploy**. Gói Free ngủ sau 15 phút không dùng, lần mở sau mất khoảng 1 phút.
+3. Mục **Environment** thêm `APP_USERS` và `SESSION_SECRET` (xem phần Đăng nhập).
+4. Bấm **Deploy**. Gói Free ngủ sau 15 phút không dùng, lần mở sau mất khoảng 1 phút.
 
 ## Khác biệt có chủ ý so với Excel
 - Excel dùng số 40 kPa cố định trong công thức lún tức thời, kể cả khi tải 2T (Pop = 20 kPa).
