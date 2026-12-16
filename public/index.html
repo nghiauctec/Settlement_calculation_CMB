@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LÚN-PVD · Tính lún xử lý nền bằng bấc thấm</title>
+<style>
+:root{color-scheme:light;--bg:#eef1f4;--surface:#fff;--surface2:#f7f9fa;--ink:#15212c;--muted:#5d6c7b;--line:#d6dde4;--line2:#e7ecf0;
+ --bar:#17222d;--bar-ink:#e9eff5;--bar-muted:#9fb0c0;--acc:#1f5fae;--sel:#e6eefa;--ok:#1d7a46;--ok-bg:#e7f4ec;--bad:#b9382b;--bad-bg:#fbeae8;--warn:#9a5b00;--warn-bg:#fdf3e1;
+ --clay:#c8d6e5;--clay2:#b9cadb;--sand:#efe3c3;--fill:#efe2a8;--fill-edge:#8c7d43;--pvd:#56626e;--water:#2f6fb5;--s1:#257de0;--s2:#f47230;--s3:#00a888}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e141a;--surface:#151d25;--surface2:#1a232c;--ink:#e2e8ee;--muted:#95a3b1;--line:#2a3540;--line2:#222c36;
+ --bar:#0a0f14;--sel:#1b2b3d;--acc:#4b8ddb;--ok:#52c58d;--ok-bg:#15301f;--bad:#ff7d6e;--bad-bg:#3a1c19;--warn:#e0a03a;--warn-bg:#33270f;
+ --clay:#2a3948;--clay2:#33465a;--sand:#3b3527;--fill:#4f4830;--fill-edge:#a99b62;--pvd:#9aa6b2;--water:#6aa5e6}}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:13.5px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+.app{min-height:100vh;display:flex;flex-direction:column}
+.bar{background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:8px 16px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.3px}
+.brand .ver{font-weight:500;font-size:11px;color:var(--bar-muted);border:1px solid #3a4a5a;border-radius:4px;padding:0 5px}
+.proj{display:flex;align-items:center;gap:6px;flex:1 1 260px}.proj label{color:var(--bar-muted);font-size:12px}
+.proj input{flex:1;background:#212f3c;border:1px solid #33465a;border-radius:5px;padding:4px 8px;color:var(--bar-ink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.tg{display:flex;gap:2px;background:#212f3c;border-radius:6px;padding:2px}
+.tg button,.tg select{background:transparent;border:0;color:var(--bar-ink);padding:5px 10px;border-radius:5px;cursor:pointer;font-size:12.5px}
+.tg select{max-width:220px}.tg select option{color:#000}
+.tg button:hover{background:#2c3e50}.tg.pri button{background:var(--acc);color:#fff;font-weight:600}.tg.pri button:hover{filter:brightness(1.1)}
+.body{flex:1;display:grid;grid-template-columns:360px 1fr;min-height:0}
+@media (max-width:900px){.body{grid-template-columns:1fr}}
+.side{background:var(--surface);border-right:1px solid var(--line);overflow:auto;max-height:calc(100vh - 48px);position:sticky;top:48px}
+@media (max-width:900px){.side{max-height:none;position:static}}
+.side h3{margin:0;padding:10px 14px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line2)}
+details.grp{border-bottom:1px solid var(--line2)}details.grp summary{cursor:pointer;padding:8px 14px;font-weight:600;list-style:none}
+details.grp summary::before{content:"▸ ";color:var(--muted)}details.grp[open] summary::before{content:"▾ "}
+.fld{display:grid;grid-template-columns:1fr 110px 44px;gap:6px;align-items:center;padding:3px 14px 3px 22px}
+.fld label{color:var(--ink);font-size:12.5px}.fld .u{color:var(--muted);font-size:11.5px}
+.fld input[type=number],.fld input[type=text],.fld select{width:100%;border:1px solid var(--line);border-radius:4px;padding:3px 6px;background:var(--surface2);text-align:right}
+.fld select{text-align:left}.fld input.err{border-color:var(--bad);background:var(--bad-bg)}
+.fld.chk{grid-template-columns:1fr auto}.hint{padding:2px 22px 6px;color:var(--muted);font-size:11.5px}
+.main{display:flex;flex-direction:column;min-width:0}
+.tabs{display:flex;gap:2px;padding:8px 14px 0;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:48px;z-index:4}
+.tabs button{border:0;background:transparent;padding:7px 12px;border-bottom:2px solid transparent;cursor:pointer;color:var(--muted);white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+.page{padding:14px;display:none}.page.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.card .t{color:var(--muted);font-size:12px}.card .v{font-size:22px;font-weight:650;margin:2px 0}.card .s{color:var(--muted);font-size:11.5px}
+.card.ok{border-left:4px solid var(--ok)}.card.bad{border-left:4px solid var(--bad)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.panel h4{margin:0 0 8px;font-size:13px}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+canvas{width:100%;display:block;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border:1px solid var(--line2);padding:4px 6px;text-align:right;white-space:nowrap}
+th{background:var(--surface2);font-weight:600;text-align:center}td.l,th.l{text-align:left}
+.tw{overflow:auto;max-height:70vh}
+tr.below td{background:var(--warn-bg)}
+.kl{list-style:none;margin:0;padding:0}.kl li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--line2)}
+.tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.bad{background:var(--bad-bg);color:var(--bad)}.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.errbox{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad);border-radius:6px;padding:8px 12px;margin:10px 14px 0;display:none}
+.status{padding:4px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:var(--surface)}
+.lt input,.lt select{width:100%;min-width:58px;border:1px solid var(--line);border-radius:3px;padding:2px 4px;background:var(--surface2);text-align:right}
+.lt select{text-align:left}.lt td{padding:2px}.lt .nm{min-width:44px}.lt .desc{min-width:160px;text-align:left}
+.btn{border:1px solid var(--line);background:var(--surface2);border-radius:5px;padding:4px 10px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.muted{color:var(--muted)}.dpos{color:var(--bad)}.dneg{color:var(--ok)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+.help{max-width:900px}.help h4{margin:14px 0 6px}.help p,.help li{color:var(--ink)}
+@media print{.bar,.side,.tabs,.status,.noprint{display:none!important}.body{display:block}.page{display:block!important;break-after:page}
+ body{background:#fff}.panel,.card{break-inside:avoid}.tw{max-height:none}}
+</style></head>
+<body><div class="app">
+<header class="bar">
+ <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="4" fill="#1f5fae"/><path d="M3 8h16v3H3z" fill="#efe2a8"/><path d="M6 11v8M11 11v8M16 11v8" stroke="#e9eff5" stroke-width="1.4"/></svg>LÚN-PVD<span class="ver">1.0</span></div>
+ <div class="proj"><label for="projName">Dự án</label><input id="projName" data-k="ten" maxlength="200" autocomplete="off"></div>
+ <div class="tools">
+  <div class="tg"><select id="selPreset" title="Nạp hố khoan mẫu từ bảng tính Excel"><option value="">Mẫu hố khoan…</option></select>
+   <button id="bOpen" title="Mở tệp dự án .json">Mở</button><button id="bSave" title="Lưu dự án .json">Lưu</button></div>
+  <div class="tg pri"><button id="bRun" title="Tính toán (Ctrl+Enter)">▶ Tính toán</button></div>
+  <div class="tg"><button id="bDoc">Word</button><button id="bXls">Excel</button><button id="bPng">Hình</button><button id="bPrint">In</button></div>
+ </div>
+ <input type="file" id="fOpen" accept=".json,application/json" hidden>
+</header>
+<div class="body">
+ <aside class="side" aria-label="Số liệu đầu vào"><h3>Số liệu đầu vào</h3><div id="groups"></div></aside>
+ <section class="main">
+  <nav class="tabs" id="tabs"></nav>
+  <div class="errbox" id="errbox"></div>
+  <div id="pages"></div>
+  <div class="status" id="status">Sẵn sàng</div>
+ </section>
+</div></div>
+<script>
+'use strict';
+// ====== tiện ích ======
+const $ = s => document.querySelector(s);
+const nf = (v, d = 2) => (v == null || !isFinite(v)) ? '–' : Number(v).toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
+const cm = v => nf(v * 100, 1);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getK = (o, k) => k.split('.').reduce((a, x) => a == null ? a : a[x], o);
+const setK = (o, k, v) => { const ks = k.split('.'), l = ks.pop(); ks.reduce((a, x) => a[x] ??= {}, o)[l] = v; };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+async function api(op, body) {
+  let r; try { r = await fetch('/api/' + op, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), cache: 'no-store' }); }
+  catch { throw new Error('Không kết nối được máy chủ tính toán'); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) throw new Error((j && j.error) || ('Máy chủ trả lỗi ' + r.status));
+  return j;
+}
+function status(t) { $('#status').textContent = t; }
+
+// ====== dự án mặc định ======
+const BLANK = {
+  ten: 'Dự án mới', ho_khoan: 'BH', giai_phap: 'surcharge',
+  thong_so: { T_nam: 25, z_bai: 5, hp: 0.8, zFL: 2.5, zBH: -9.7, zw: 0.91, gp: 22.7, g: 18, g_dn: 10, Pop: 40, Ses_op: 2.9, Ses_auto: true, Sa: 0.2 },
+  pvd: { luoi: 'tam_giac', S: 1.1, zPVD: 2.5, z_mui: null, L: null, L_auto: true, a: 0.1, b: 0.004, qw: 0.4, bp: 0.06, ap: 0.12, Rs: 3, kh: 3.86e-6, Rd: 3, ChCv: 2, Hdr: null, Hdr_auto: true, Uv_cong_thuc: 'xap_xi' },
+  gia_tai: { Pvac: 0, z1: 5, z2: null, z2_auto: true, h_them: 0, t_dap1: 246, toc_do_dap: 2, tc0: 100, tc1: 70, tc2: 50 },
+  thu_cap: { t1: 450 },
+  lop: [
+    { ten: '1', mo_ta: 'Sét chảy', loai: 'dinh', z_day: -11.5, gt: 15.95, gsat: 15.95, Cr: 0.5109, Cc: 0.7838, e0: 2.024, OCR: 3.2, PI: 18, SPT: 0, Su_a: 2.28, Su_b: 3.97, Ca: 0, Ca_p: 0.001, Cv: [0.00045, 0.00055, 0.000528, 0.000528, 0] },
+    { ten: '4', mo_ta: 'Sét, sét pha lẫn vỏ sò, chảy', loai: 'dinh', z_day: -19.3, gt: 16.7, gsat: 16.7, Cr: 0.2822, Cc: 0.6964, e0: 1.386, OCR: 1.3, PI: 19.7, SPT: 0, Su_a: 1.47, Su_b: 8.3, Ca: 0.02095, Ca_p: null, Cv: [0.001322, 0.00109875, 0.00046, 0.000523, 0] },
+    { ten: '8', mo_ta: 'Sét pha', loai: 'dinh', z_day: -23.7, gt: 19.01, gsat: 19.01, Cr: 0.06, Cc: 0.2033, e0: 0.72, OCR: 1, PI: 18.9, SPT: 8, Su_a: 5.44, Su_b: 15.32, Ca: 0.0023, Ca_p: null, Cv: [0, 0, 0.00125, 0.00146, 0] }
+  ]
+};
+let P = JSON.parse(JSON.stringify(BLANK)), R = null, PRESETS = [];
+
+// ====== nhóm nhập liệu ======
+const G = [
+ { id: 'gp', t: 'Giải pháp', open: true, f: [
+   ['giai_phap', 'Giải pháp xử lý', 'sel', '', [['surcharge', 'PVD + gia tải'], ['vacuum', 'PVD + hút chân không']]],
+   ['ho_khoan', 'Hố khoan', 'text', ''] ] },
+ { id: 'ts', t: 'Thông số thiết kế', open: true, f: [
+   ['thong_so.z_bai', 'Cao độ mặt bãi hoàn thiện z', 'num', 'm'], ['thong_so.hp', 'Chiều dày kết cấu bãi hp', 'num', 'm'],
+   ['thong_so.zFL', 'Cao độ tôn tạo zFL', 'num', 'm'], ['thong_so.zBH', 'Cao độ mặt hố khoan zBH', 'num', 'm'],
+   ['thong_so.zw', 'Mực nước thiết kế zw', 'num', 'm'], ['thong_so.gp', 'γ kết cấu bãi', 'num', 'kN/m³'],
+   ['thong_so.g', 'γ cát san lấp', 'num', 'kN/m³'], ['thong_so.g_dn', "γ' cát đẩy nổi", 'num', 'kN/m³'],
+   ['thong_so.Pop', 'Tải khai thác Pop', 'num', 'kPa'], ['thong_so.Sa', 'Lún dư cho phép Sa', 'num', 'm'],
+   ['thong_so.T_nam', 'Thời gian khai thác', 'num', 'năm'],
+   ['thong_so.Ses_auto', 'Tự lặp chiều dày lún giả thiết', 'chk'], ['thong_so.Ses_op', 'Lún giả thiết Ses_op', 'num', 'm'] ] },
+ { id: 'pv', t: 'Bấc thấm (PVD)', f: [
+   ['pvd.luoi', 'Kiểu lưới', 'sel', '', [['tam_giac', 'Tam giác (D = 1,05S)'], ['vuong', 'Vuông (D = 1,128S)']]],
+   ['pvd.S', 'Khoảng cách S', 'num', 'm'], ['pvd.zPVD', 'Cao độ cắm PVD', 'num', 'm'],
+   ['pvd.z_mui', 'Cao độ mũi PVD', 'num', 'm'], ['pvd.L_auto', 'Tự tính chiều dài L', 'chk'], ['pvd.L', 'Chiều dài L (tính Fr)', 'num', 'm'],
+   ['pvd.a', 'Bề rộng a', 'num', 'm'], ['pvd.b', 'Chiều dày b', 'num', 'm'], ['pvd.qw', 'Khả năng thoát nước qw', 'num', 'm³/ngày'],
+   ['pvd.ap', 'Chiều rộng ống ap', 'num', 'm'], ['pvd.bp', 'Chiều dày ống bp', 'num', 'm'],
+   ['pvd.Rs', 'Tỷ số thấm Rs = kh/ks', 'num', ''], ['pvd.Rd', 'Tỷ số vùng xáo động Rd', 'num', ''],
+   ['pvd.kh', 'Hệ số thấm ngang kh', 'num', 'm/ngày'], ['pvd.ChCv', 'Tỷ số Ch/Cv', 'num', ''],
+   ['pvd.Hdr_auto', 'Tự tính chiều dài thoát nước đứng', 'chk'], ['pvd.Hdr', 'Chiều dài thoát nước đứng Hdr', 'num', 'm'],
+   ['pvd.Uv_cong_thuc', 'Công thức Uv', 'sel', '', [['xap_xi', 'Xấp xỉ 2√(Tv/π)'], ['chuoi', 'Chuỗi Terzaghi']]] ] },
+ { id: 'gt', t: 'Gia tải và thời gian', open: true, f: [
+   ['gia_tai.Pvac', 'Áp lực hút chân không', 'num', 'kPa'],
+   ['gia_tai.z1', 'Cao độ gia tải bước 1', 'num', 'm'],
+   ['gia_tai.z2_auto', 'Tự tính cao độ bước 2', 'chk'], ['gia_tai.h_them', 'Chiều cao gia tải thêm', 'num', 'm'], ['gia_tai.z2', 'Cao độ gia tải bước 2', 'num', 'm'],
+   ['gia_tai.t_dap1', 'Thời gian đắp bước 1', 'num', 'ngày'], ['gia_tai.toc_do_dap', 'Tốc độ đắp (m/30 ngày)', 'num', 'm'],
+   ['gia_tai.tc1', 'Thời gian chờ bước 1', 'num', 'ngày'], ['gia_tai.tc2', 'Thời gian chờ bước 2', 'num', 'ngày'],
+   ['gia_tai.tc0', 'Thời gian chờ (phương án 1 bước)', 'num', 'ngày'], ['thu_cap.t1', 'Thời điểm kết thúc cố kết t1', 'num', 'ngày'] ] }
+];
+function buildInputs() {
+  $('#groups').innerHTML = G.map(g => `<details class="grp" ${g.open ? 'open' : ''}><summary>${g.t}</summary>` + g.f.map(([k, lab, ty, u, opts]) => {
+    if (ty === 'chk') return `<div class="fld chk"><label for="i_${k}">${lab}</label><input type="checkbox" id="i_${k}" data-k="${k}" data-kind="chk"></div>`;
+    if (ty === 'sel') return `<div class="fld"><label for="i_${k}">${lab}</label><select id="i_${k}" data-k="${k}" data-kind="sel">${opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select><span class="u">${u}</span></div>`;
+    return `<div class="fld"><label for="i_${k}">${lab}</label><input type="${ty === 'num' ? 'number' : 'text'}" step="any" id="i_${k}" data-k="${k}" data-kind="${ty}"><span class="u">${u}</span></div>`;
+  }).join('') + '</details>').join('') + `<div class="hint">Lớp đất và chỉ tiêu cơ lý nhập ở tab <b>Địa tầng</b>. Ô để trống được tính tự động.</div>`;
+}
+function fillForm() {
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const v = getK(P, el.dataset.k);
+    if (el.dataset.kind === 'chk') el.checked = !!v; else el.value = v ?? '';
+  });
+  syncDisabled();
+}
+function syncDisabled() {
+  const dis = (k, on) => { const el = document.getElementById('i_' + k); if (el) el.disabled = on; };
+  dis('pvd.L', !!P.pvd.L_auto); dis('pvd.Hdr', !!P.pvd.Hdr_auto); dis('gia_tai.z2', !!P.gia_tai.z2_auto);
+  dis('gia_tai.h_them', !P.gia_tai.z2_auto); dis('thong_so.Ses_op', !!P.thong_so.Ses_auto); dis('gia_tai.Pvac', P.giai_phap !== 'vacuum');
+}
+document.addEventListener('input', e => {
+  const el = e.target, k = el.dataset && el.dataset.k; if (!k) return;
+  let v = el.value;
+  if (el.dataset.kind === 'num') v = v === '' ? null : Number(v);
+  if (el.dataset.kind === 'chk') v = el.checked;
+  setK(P, k, v); syncDisabled(); schedule();
+});
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.kind === 'chk') { setK(P, e.target.dataset.k, e.target.checked); syncDisabled(); schedule(); } });
+let tmr = null; function schedule() { clearTimeout(tmr); tmr = setTimeout(run, 500); }
+
+// ====== tabs ======
+const TABS = [['tq', 'Tổng quan'], ['dt', 'Địa tầng'], ['kt', 'Lún khai thác'], ['gt', 'Gia tải'], ['pv', 'PVD và cố kết'], ['th', 'Tổng hợp hố khoan'], ['dn', 'Độ nhạy'], ['ss', 'Đối chiếu Excel'], ['hd', 'Hướng dẫn']];
+function buildShell() {
+  $('#tabs').innerHTML = TABS.map(([id, t], i) => `<button data-tab="${id}" class="${i ? '' : 'on'}">${t}</button>`).join('');
+  $('#pages').innerHTML = TABS.map(([id], i) => `<div class="page ${i ? '' : 'on'}" id="pg_${id}"></div>`).join('');
+  $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) selectTab(b.dataset.tab); };
+}
+function selectTab(id) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'pg_' + id));
+  if (id === 'th' && !TH) { THsel = { giai_phap: P.giai_phap, tai: P.thong_so.Pop <= 20 ? '2T' : '4T' }; loadTongHop(); } redrawCanvases();
+}
+
+// ====== tính ======
+async function run() {
+  try {
+    status('Đang tính…');
+    const j = await api('run', { p: P });
+    document.querySelectorAll('.fld input.err').forEach(el => el.classList.remove('err'));
+    if (j.errs) { showErr(j.errs.map(e => e.msg).join('<br>')); j.errs.forEach(e => { const el = document.getElementById('i_' + e.k); if (el) el.classList.add('err'); }); status('Số liệu chưa hợp lệ'); return; }
+    showErr(''); R = j.result; renderAll(); status('Đã tính lúc ' + new Date().toLocaleTimeString('vi-VN'));
+  } catch (e) { showErr(esc(e.message)); status('Lỗi'); }
+}
+function showErr(h) { const b = $('#errbox'); b.innerHTML = h; b.style.display = h ? 'block' : 'none'; }
+
+function renderAll() { renderTQ(); renderDT(); renderKT(); renderGT(); renderPV(); renderSS(); renderDN(); renderHD(); redrawCanvases(); }
+
+function card(t, v, s, ok) { return `<div class="card ${ok === true ? 'ok' : ok === false ? 'bad' : ''}"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`; }
+function renderTQ() {
+  const k = R.khai_thac, g = R.gia_tai, b1 = g.buoc1, b2 = g.buoc2, vac = R.giai_phap === 'vacuum';
+  $('#pg_tq').innerHTML = `<div class="cards">
+   ${card('Lún dự báo dưới tải khai thác Sop', cm(k.S) + ' cm', `tức thời ${cm(k.Si)} · cố kết ${cm(k.Sc)} · thứ cấp ${cm(k.Ss)} cm`)}
+   ${card('Lún đạt được khi dỡ tải Sts', cm(g.Sts) + ' cm', `U* = ${nf(g.U_sao * 100, 1)} % so với Sop − Ss`)}
+   ${card('Lún dư sau xử lý', cm(g.Sremain) + ' cm', `cho phép ${cm(k.Sa)} cm`, g.Sremain < k.Sa)}
+   ${card('Độ cố kết bước 1 / bước 2', nf(b1.U * 100, 1) + ' / ' + nf(b2.U * 100, 1) + ' %', `Cv = ${nf(b1.Cv, 4)} / ${nf(b2.Cv, 4)} m²/ngày`)}
+   ${card('Cao độ gia tải', nf(R.hinh_hoc.z1, 2) + ' → ' + nf(R.hinh_hoc.z2, 2) + ' m', vac ? `kèm hút chân không ${nf(R.hinh_hoc.Pvac, 0)} kPa` : 'gia tải 2 bước')}
+   ${card('Tổng thời gian xử lý', nf(g.t_tong, 0) + ' ngày', `≈ ${nf(g.t_tong / 30, 1)} tháng`)}
+  </div>
+  <div class="grid2"><div class="panel"><h4>Mặt cắt xử lý nền tại ${esc(P.ho_khoan)}</h4><canvas id="cvSec" height="460"></canvas></div>
+  <div><div class="panel"><h4>Đường lún theo thời gian (gia tải 2 bước)</h4><canvas id="cvCurve" height="260"></canvas>
+   <div class="legend"><span><i style="background:var(--s1)"></i>Lún nền S(t)</span><span><i style="background:var(--s2)"></i>Yêu cầu Sop − Sa</span></div></div>
+  <div class="panel"><h4>Kết luận</h4><ul class="kl">${R.ket_luan.map(x => `<li><span class="tag ${x.info ? 'warn' : x.warn ? 'warn' : x.dat ? 'ok' : 'bad'}">${x.info ? 'Thông tin' : x.warn ? 'Lưu ý' : x.dat ? 'Đạt' : 'Không đạt'}</span><span>${esc(x.text)}</span></li>`).join('')}</ul></div></div></div>`;
+}
+function layerTable() {
+  const cols = [['ten', 'Lớp', 'text', 'nm'], ['mo_ta', 'Mô tả', 'text', 'desc'], ['loai', 'Loại', 'sel'], ['z_day', 'Cao độ đáy (m)'], ['gt', 'γt'], ['gsat', 'γsat'],
+    ['e0', 'e0'], ['Cc', 'Cc'], ['Cr', 'Cr'], ['OCR', 'OCR'], ['PI', 'PI (%)'], ['SPT', 'SPT'], ['Su_a', 'Su: a'], ['Su_b', 'Su: b'], ['Ca', 'Cα'], ['Ca_p', "C'α"],
+    ['Cv.0', 'Cv 25'], ['Cv.1', 'Cv 50'], ['Cv.2', 'Cv 100'], ['Cv.3', 'Cv 200'], ['Cv.4', 'Cv 400']];
+  return `<div class="row noprint"><button class="btn" id="bAddL">+ Thêm lớp</button><span class="muted">Su = a·z + b (z: độ sâu giữa lớp tính từ mặt hố khoan, m). Cv nhập theo cm²/s ở các cấp áp lực 25–400 kPa, ô trống = 0. C'α nhập trực tiếp sẽ thay cho Cα/(1+ep).</span></div>
+  <div class="tw"><table class="lt"><thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${P.lop.map((L, i) => `<tr>${cols.map(([k, , ty, cl]) => {
+    const v = getK(L, k), key = `lop.${i}.${k}`;
+    if (ty === 'sel') return `<td><select data-lk="${key}"><option value="dinh" ${v === 'dinh' ? 'selected' : ''}>Dính</option><option value="roi" ${v === 'roi' ? 'selected' : ''}>Rời</option></select></td>`;
+    return `<td><input class="${cl || ''}" data-lk="${key}" ${ty === 'text' ? '' : 'type="number" step="any"'} value="${esc(v ?? '')}"></td>`;
+  }).join('')}<td><button class="btn" data-del="${i}" title="Xóa lớp">×</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function renderDT() {
+  const el = $('#pg_dt');
+  el.innerHTML = `<div class="grid2"><div class="panel"><h4>Bảng chỉ tiêu cơ lý các lớp (sửa trực tiếp)</h4>${layerTable()}</div>
+   <div class="panel"><h4>Kết quả theo lớp</h4><div class="tw"><table><thead><tr><th class="l">Lớp</th><th>Đỉnh (m)</th><th>Đáy (m)</th><th>h (m)</th><th>σ'v giữa lớp (kPa)</th><th>Eu0 (kPa)</th></tr></thead>
+   <tbody>${R.lop.map(L => `<tr><td class="l">${esc(L.ten)} <span class="muted">${esc(L.mo_ta || '')}</span></td><td>${nf(L.top)}</td><td>${nf(L.bot)}</td><td>${nf(L.h)}</td><td>${nf(L.sv, 1)}</td><td>${nf(L.Eu0, 0)}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+  el.querySelectorAll('[data-lk]').forEach(inp => inp.addEventListener('change', () => {
+    const k = inp.dataset.lk, isNum = inp.type === 'number'; const parts = k.split('.');
+    let v = inp.value; if (isNum) v = v === '' ? (parts[2] === 'Ca_p' ? null : 0) : Number(v);
+    if (parts[2] === 'Cv') { P.lop[+parts[1]].Cv[+parts[3]] = v || 0; } else setK(P, k, v);
+    schedule();
+  }));
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { P.lop.splice(+b.dataset.del, 1); run(); });
+  $('#bAddL').onclick = () => { const last = P.lop[P.lop.length - 1]; P.lop.push({ ...JSON.parse(JSON.stringify(last || BLANK.lop[0])), ten: 'mới', z_day: (last ? last.z_day : P.thong_so.zBH) - 2 }); run(); };
+}
+function renderKT() {
+  const k = R.khai_thac;
+  $('#pg_kt').innerHTML = `<div class="cards">${card('Tải khai thác lên nền Δσz', nf(k.dsz, 1) + ' kPa', `Pop + kết cấu bãi + cát tôn nền (Ses = ${nf(k.Ses, 3)} m)`)}
+   ${card('Lún tức thời Siop', cm(k.Si) + ' cm', 'lý thuyết đàn hồi, Eu = β·Su')}${card('Lún cố kết Scop', cm(k.Sc) + ' cm', 'phân tầng lấy tổng')}${card('Lún thứ cấp Ss', cm(k.Ss) + ' cm', `t1 = ${nf(k.t1, 0)} → t2 = ${nf(k.t2, 0)} ngày`)}</div>
+   <div class="panel"><h4>Lún tức thời theo lớp</h4><div class="tw"><table><thead><tr><th class="l">Lớp</th><th>Loại</th><th>h (m)</th><th>Độ sâu giữa (m)</th><th>σ'v (kPa)</th><th>Su0 (kPa)</th><th>Su95 (kPa)</th><th>β</th><th>N60</th><th>Eu0 (kPa)</th><th>Eu95 (kPa)</th><th>Si (cm)</th></tr></thead>
+   <tbody>${k.bang_Si.map(r => `<tr><td class="l">${esc(r.lop)}</td><td>${r.loai === 'dinh' ? 'Dính' : 'Rời'}</td><td>${nf(r.h)}</td><td>${nf(r.depth)}</td><td>${nf(r.sv, 1)}</td><td>${nf(r.Su0 || null, 1)}</td><td>${nf(r.Su95, 1)}</td><td>${nf(r.beta, 0)}</td><td>${nf(r.N60 || null, 1)}</td><td>${nf(r.Eu0 || null, 0)}</td><td>${nf(r.Eu95 || null, 0)}</td><td>${cm(r.Si)}</td></tr>`).join('')}</tbody></table></div></div>
+   <div class="panel"><h4>Lún cố kết sơ cấp theo phân tố (tải khai thác)</h4>${scTable(k.bang_Sc)}</div>
+   <div class="panel"><h4>Lún thứ cấp</h4><table><thead><tr><th class="l">Lớp</th><th>ep</th><th>Cα</th><th>C'α</th><th>h (m)</th><th>Ss (cm)</th></tr></thead><tbody>${k.bang_Ss.map(r => `<tr><td class="l">${esc(r.lop)}</td><td>${nf(r.ep, 3)}</td><td>${nf(r.Ca || null, 4)}</td><td>${nf(r.Cap || null, 5)}</td><td>${nf(r.h)}</td><td>${cm(r.Ss)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function scTable(rows) {
+  return `<div class="tw"><table><thead><tr><th class="l">Lớp</th><th>Cao độ đáy (m)</th><th>h (m)</th><th>σ'v (kPa)</th><th>σ'p (kPa)</th><th>Δσz (kPa)</th><th>Công thức</th><th>Sc (cm)</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.below ? 'below' : ''}"><td class="l">${esc(r.lop)}${r.below ? ' <span class="muted">(dưới mũi PVD)</span>' : ''}</td><td>${nf(r.z)}</td><td>${nf(r.h)}</td><td>${nf(r.sv, 1)}</td><td>${nf(r.sp, 1)}</td><td>${nf(r.dsz, 1)}</td><td>${r.ct || '–'}</td><td>${r.S ? cm(r.S) : '–'}</td></tr>`).join('')}
+  <tr><th class="l" colspan="7">Tổng</th><th>${cm(rows.reduce((a, r) => a + r.S, 0))}</th></tr></tbody></table></div>`;
+}
+function renderGT() {
+  const g = R.gia_tai, cols = [['mot_buoc', 'Gia tải 1 bước'], ['buoc1', 'Bước 1'], ['buoc2', 'Bước 2']], vac = R.giai_phap === 'vacuum';
+  const line = (lab, f, d = 3) => `<tr><td class="l">${lab}</td>${cols.map(([k]) => `<td>${f(g[k], k)}</td>`).join('')}</tr>`;
+  $('#pg_gt').innerHTML = `<div class="panel"><h4>Kết quả gia tải theo bước</h4><table><thead><tr><th class="l">Đại lượng</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>
+   ${line('Tải trọng lên nền Δσzp (kPa)', s => nf(s.dsz, 1))}
+   ${line('Thời gian chờ cố kết (ngày)', s => nf(s.tc, 0))}
+   ${line('Cv trung bình trong phạm vi PVD (m²/ngày)', s => nf(s.Cv, 5))}
+   ${vac ? line('Cv vùng dưới mũi PVD (m²/ngày)', s => nf(s.Cv_duoi, 5)) : ''}
+   ${line('Độ cố kết ngang Uh (%)', s => nf(s.Uh * 100, 1))}
+   ${line('Độ cố kết đứng Uv (%)', s => nf(s.Uv * 100, 1))}
+   ${line('Độ cố kết tổng U (%)', s => nf(s.U * 100, 1))}
+   ${vac ? line('Độ cố kết vùng dưới mũi PVD (%)', s => nf(s.Uv_duoi * 100, 1)) : ''}
+   ${line('Lún tức thời do gia tải Sis (cm)', s => cm(s.Si))}
+   ${line('Lún cố kết do gia tải Scs (cm)', s => cm(s.Sc))}
+   ${line('Lún cố kết khi dỡ tải St = U·Scs (cm)', s => cm(s.St))}
+   ${line('Tổng lún khi dỡ tải Sts (cm)', s => cm(s.Sts))}
+   </tbody></table><p class="muted">Bước 2: chiều dày phân tố giảm theo lún bước 1, ứng suất ban đầu tăng thêm U₁·Δσz₁, tính như đất cố kết thường (giống bảng tính gốc).
+   Lún dư: 2 bước ${cm(g.Sremain)} cm, 1 bước ${cm(g.Sremain1)} cm. Chiều dày dỡ tải (+) / đắp bù (−): ${nf(g.h_do_tai, 2)} m. Cao độ sau gia tải: ${nf(g.z_sau_gia_tai, 2)} m.</p></div>
+   <div class="panel"><h4>Thời gian thi công</h4><table><tbody><tr><td class="l">Đắp bước 1</td><td>${nf(g.t_dap1, 0)} ngày</td><td class="l">Chờ bước 1</td><td>${nf(g.tc1, 0)} ngày</td></tr><tr><td class="l">Đắp bước 2</td><td>${nf(g.t_dap2, 0)} ngày</td><td class="l">Chờ bước 2</td><td>${nf(g.tc2, 0)} ngày</td></tr><tr><th class="l" colspan="3">Tổng</th><th>${nf(g.t_tong, 0)} ngày</th></tr></tbody></table></div>
+   <div class="panel"><h4>Lún cố kết bước 1 theo phân tố</h4>${scTable(g.bang_Sc1)}</div>
+   <div class="panel"><h4>Lún cố kết bước 2 theo phân tố</h4><div class="tw"><table><thead><tr><th class="l">Lớp</th><th>h sau bước 1 (m)</th><th>σ'v (kPa)</th><th>σ'v + U₁Δσ₁ (kPa)</th><th>Δσz (kPa)</th><th>Sc (cm)</th></tr></thead><tbody>${g.bang_Sc2.map(r => `<tr class="${r.below ? 'below' : ''}"><td class="l">${esc(r.lop)}</td><td>${nf(r.h, 3)}</td><td>${nf(r.sv, 1)}</td><td>${nf(r.sv1, 1)}</td><td>${nf(r.dsz, 1)}</td><td>${r.S ? cm(r.S) : '–'}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function renderPV() {
+  const f = R.pvd, h = R.hinh_hoc;
+  $('#pg_pv').innerHTML = `<div class="grid2"><div class="panel"><h4>Thông số ảnh hưởng của bấc thấm (Hansbo)</h4><table><tbody>
+   <tr><td class="l">Đường kính ảnh hưởng D</td><td>${nf(f.D, 3)} m</td></tr><tr><td class="l">Đường kính tương đương bấc dw = (a+b)/2</td><td>${nf(f.dw, 3)} m</td></tr>
+   <tr><td class="l">Đường kính tương đương ống dm</td><td>${nf(f.dm, 3)} m</td></tr><tr><td class="l">Đường kính vùng xáo động ds = Rd·dm</td><td>${nf(f.ds, 3)} m</td></tr>
+   <tr><td class="l">Fn = ln(D/dw) − 0,75</td><td>${nf(f.Fn, 2)}</td></tr><tr><td class="l">Fs = (Rs − 1)·ln(ds/dw)</td><td>${nf(f.Fs, 2)}</td></tr>
+   <tr><td class="l">Fr = 2π/3·L²·kh/qw</td><td>${nf(f.Fr, 4)}</td></tr><tr><th class="l">F = Fn + Fs + Fr</th><th>${nf(f.F, 3)}</th></tr>
+   <tr><td class="l">Chiều dài PVD L</td><td>${nf(h.L, 2)} m</td></tr><tr><td class="l">Chiều dài thoát nước đứng Hdr</td><td>${nf(h.Hdr, 2)} m</td></tr>
+   <tr><td class="l">Cao độ mũi PVD</td><td>${nf(h.zToe, 2)} m</td></tr><tr><td class="l">Chiều dày vùng dưới mũi PVD</td><td>${nf(h.hBelow, 2)} m</td></tr>
+   </tbody></table></div><div class="panel"><h4>Công thức</h4><p>Uh = 1 − exp(−8·Th/F), Th = Ch·t/D², Ch = ${nf(P.pvd.ChCv, 1)}·Cv.</p>
+   <p>Uv = ${P.pvd.Uv_cong_thuc === 'chuoi' ? '1 − 8/π²·exp(−π²Tv/4)' : '2·√(Tv/π)'}, Tv = Cv·t/Hdr². U = 1 − (1 − Uv)(1 − Uh).</p>
+   <p>Cv trung bình tương đương: Cv = (ΣHi)² / (ΣHi/√Cvi)², Cvi nội suy tuyến tính theo σ'v + Δσz/2 giữa các cấp 25–400 kPa.</p>
+   ${R.giai_phap === 'vacuum' ? '<p>Vùng dưới mũi PVD chỉ thoát nước đứng: Uv tính theo chuỗi Terzaghi với chiều dài thoát nước bằng chiều dày vùng đó.</p>' : ''}</div></div>`;
+}
+// ===== độ nhạy =====
+const SENS = { 'pvd.S': ['Khoảng cách PVD S (m)', [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.5]], 'gia_tai.tc2': ['Thời gian chờ bước 2 (ngày)', [20, 40, 60, 80, 100, 120, 150]],
+  'gia_tai.tc1': ['Thời gian chờ bước 1 (ngày)', [30, 50, 70, 90, 120, 150]], 'gia_tai.h_them': ['Chiều cao gia tải thêm (m, khi tự tính z2)', [0, 0.5, 1, 1.5, 2, 3]],
+  'gia_tai.Pvac': ['Áp lực chân không (kPa)', [0, 40, 50, 60, 70, 80]], 'pvd.ChCv': ['Tỷ số Ch/Cv', [1, 1.5, 2, 2.5, 3]] };
+let SENSR = null;
+function renderDN() {
+  const opts = Object.entries(SENS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+  $('#pg_dn').innerHTML = `<div class="panel"><div class="row"><label>Tham số</label><select id="snK" class="btn">${opts}</select><input id="snV" class="btn" style="width:280px" title="Các giá trị, cách nhau bởi dấu chấm phẩy"><button class="btn" id="snRun">Chạy</button></div>
+   <canvas id="cvSens" height="280"></canvas><div class="legend"><span><i style="background:var(--s1)"></i>Lún dư (cm)</span><span><i style="background:var(--s2)"></i>Cho phép</span></div><div id="snTab"></div></div>`;
+  const k = $('#snK'), v = $('#snV'); if (SENSR) k.value = SENSR.key;
+  const setVals = () => v.value = SENS[k.value][1].join('; ');
+  k.onchange = setVals; setVals(); if (SENSR) v.value = SENSR.vals.join('; ');
+  $('#snRun').onclick = runSens; if (SENSR) drawSensTable();
+}
+async function runSens() {
+  const key = $('#snK').value, vals = $('#snV').value.split(/[;\s]+/).map(s => Number(s.replace(',', '.'))).filter(Number.isFinite);
+  const q = JSON.parse(JSON.stringify(P)); if (key === 'gia_tai.h_them') q.gia_tai.z2_auto = true;
+  try { const j = await api('sens', { p: q, key, values: vals }); if (j.errs) return showErr(j.errs.map(e => e.msg).join('<br>')); SENSR = { key, vals, rows: j.rows }; drawSensTable(); redrawCanvases(); }
+  catch (e) { showErr(esc(e.message)); }
+}
+function drawSensTable() {
+  $('#snTab').innerHTML = `<table><thead><tr><th>${esc(SENS[SENSR.key][0])}</th><th>U bước 1 (%)</th><th>U bước 2 (%)</th><th>Sts (cm)</th><th>Lún dư (cm)</th><th>Tổng thời gian (ngày)</th></tr></thead><tbody>${SENSR.rows.map(r => `<tr><td>${nf(r.v, 2)}</td><td>${nf(r.U1 * 100, 1)}</td><td>${nf(r.U2 * 100, 1)}</td><td>${cm(r.Sts)}</td><td class="${r.Sremain < P.thong_so.Sa ? 'dneg' : 'dpos'}">${cm(r.Sremain)}</td><td>${nf(r.t, 0)}</td></tr>`).join('')}</tbody></table>`;
+}
+// ===== tổng hợp =====
+let TH = null, THsel = { giai_phap: 'surcharge', tai: '4T' };
+async function loadTongHop() {
+  $('#pg_th').innerHTML = '<div class="panel">Đang tính toàn bộ hố khoan…</div>';
+  try { TH = (await api('tonghop', THsel)).rows; renderTH(); } catch (e) { $('#pg_th').innerHTML = `<div class="panel">${esc(e.message)}</div>`; }
+}
+function renderTH() {
+  const rows = TH || [];
+  $('#pg_th').innerHTML = `<div class="panel"><div class="row"><select id="thG" class="btn"><option value="surcharge">PVD + gia tải</option><option value="vacuum">PVD + hút chân không</option></select>
+   <select id="thT" class="btn"><option value="4T">Tải khai thác 4 T/m² (40 kPa)</option><option value="2T">Tải khai thác 2 T/m² (20 kPa)</option></select>
+   <span class="muted">Bảng tổng hợp tương tự tệp "Tổng hợp lún & Su". Bấm tên hố khoan để mở.</span></div>
+   <div class="tw"><table><thead><tr><th class="l">Hố khoan</th><th>Cao độ mặt đất (m)</th><th>L PVD (m)</th><th>Cao độ gia tải (m)</th><th>Siop</th><th>Scop</th><th>Ss</th><th>Sop</th><th>Sis</th><th>St</th><th>Sts</th><th>Lún dư Sr</th><th>Thời gian (ngày)</th><th>Excel: Sts</th><th>Excel: Sr</th></tr>
+   <tr><th></th><th></th><th></th><th></th><th colspan="9">đơn vị lún: cm</th><th></th><th></th></tr></thead>
+   <tbody>${rows.map(x => x.err ? `<tr><td class="l">${x.bh}</td><td colspan="14" class="l">${esc(x.err)}</td></tr>` : `<tr><td class="l"><a href="#" data-open="${x.id}">${x.bh}</a></td><td>${nf(x.r.zBH)}</td><td>${nf(x.r.L)}</td><td>${nf(x.r.z2)}</td><td>${cm(x.r.Siop)}</td><td>${cm(x.r.Scop)}</td><td>${cm(x.r.Ss)}</td><td>${cm(x.r.Sop)}</td><td>${cm(x.r.Sis)}</td><td>${cm(x.r.St)}</td><td>${cm(x.r.Sts)}</td><td class="${x.r.Sr < 0.2 ? 'dneg' : 'dpos'}">${cm(x.r.Sr)}</td><td>${nf(x.r.t, 0)}</td><td>${x.excel ? cm(x.excel.Sts) : '–'}</td><td>${x.excel ? cm(x.excel.Sr) : '–'}</td></tr>`).join('')}</tbody></table></div></div>`;
+  $('#thG').value = THsel.giai_phap; $('#thT').value = THsel.tai;
+  $('#thG').onchange = e => { THsel.giai_phap = e.target.value; loadTongHop(); };
+  $('#thT').onchange = e => { THsel.tai = e.target.value; loadTongHop(); };
+  document.querySelectorAll('[data-open]').forEach(a => a.onclick = ev => { ev.preventDefault(); loadPreset(a.dataset.open); selectTab('tq'); });
+}
+// ===== đối chiếu Excel =====
+function renderSS() {
+  const x = P._excel;
+  if (!x) { $('#pg_ss').innerHTML = '<div class="panel">Dự án này không có số liệu Excel để đối chiếu. Hãy chọn một hố khoan mẫu.</div>'; return; }
+  const g = R.gia_tai, k = R.khai_thac;
+  const L = [['Lún khai thác Sop', x.Sop, k.S], ['  tức thời Siop', x.Siop, k.Si], ['  cố kết Scop', x.Scop, k.Sc], ['  thứ cấp Ss', x.Ss, k.Ss],
+    ['Bước 1: Cv (m²/ngày)', x.Cv1, g.buoc1.Cv, 5], ['Bước 1: U', x.U1, g.buoc1.U, 4], ['Bước 1: Sis', x.Sis1, g.buoc1.Si], ['Bước 1: Scs', x.Scs1, g.buoc1.Sc], ['Bước 1: St', x.St1, g.buoc1.St],
+    ['Bước 2: Cv (m²/ngày)', x.Cv2, g.buoc2.Cv, 5], ['Bước 2: U', x.U2, g.buoc2.U, 4], ['Bước 2: Sis', x.Sis2, g.buoc2.Si], ['Bước 2: Scs', x.Scs2, g.buoc2.Sc], ['Bước 2: St', x.St2, g.buoc2.St],
+    ['Tổng lún khi dỡ tải Sts', x.Sts2, g.Sts], ['Lún dư', x.Sremain2, g.Sremain]];
+  $('#pg_ss').innerHTML = `<div class="panel"><h4>So sánh với bảng tính Excel gốc (${esc(P.ho_khoan)})</h4><p class="muted">Đại lượng lún tính bằng m. Chênh lệch lớn thường do lỗi chia phân tố trong bảng Excel (xem Hướng dẫn).</p>
+   <table><thead><tr><th class="l">Đại lượng</th><th>Excel</th><th>Web</th><th>Chênh</th></tr></thead><tbody>${L.map(([t, a, b, d]) => `<tr><td class="l">${t}</td><td>${nf(a, d || 3)}</td><td>${nf(b, d || 3)}</td><td>${a ? nf((b - a) / Math.abs(a) * 100, 1) + ' %' : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function renderHD() {
+  $('#pg_hd').innerHTML = `<div class="panel help"><h4>Cách dùng</h4><ol><li>Chọn một hố khoan mẫu ở ô <b>Mẫu hố khoan</b> (44 hố khoan lấy từ bảng tính Excel gốc, 2 giải pháp × tải 2T/4T) hoặc nhập mới.</li>
+   <li>Sửa thông số ở cột trái và bảng <b>Địa tầng</b>. Chương trình tự tính lại sau khi sửa (hoặc bấm Tính toán, Ctrl+Enter).</li>
+   <li>Xem kết quả ở các tab, xuất <b>Word</b> (thuyết minh), <b>Excel</b> (bảng kết quả), <b>Hình</b> (mặt cắt PNG), <b>Lưu</b> dự án thành tệp .json để mở lại sau.</li></ol>
+   <h4>Phương pháp</h4><ul><li>Lún tức thời: Si = Δσ·H/Eu, Eu = β·Su (β theo OCR và PI), đất rời Eu = 1000·N60.</li>
+   <li>Lún cố kết sơ cấp: phân tầng lấy tổng, lát 1 m, công thức A/B/C theo OCR và σ'v + Δσz so với σ'p.</li>
+   <li>Lún thứ cấp: Ss = C'α·H·log(t2/t1), t2 = t1 + thời gian khai thác.</li>
+   <li>Cố kết với PVD: Hansbo (Fn, Fs, Fr), U = 1 − (1 − Uv)(1 − Uh). Gia tải 2 bước như bảng tính gốc.</li>
+   <li>Hút chân không: cộng áp lực chân không vào tải gia tải; vùng dưới mũi PVD chỉ cố kết theo phương đứng.</li></ul>
+   <h4>Khác biệt có chủ ý so với bảng tính Excel</h4><ul>
+   <li>Excel dùng số 40 kPa cố định trong công thức lún tức thời (kể cả với tải 2T = 20 kPa); web dùng đúng Pop đã nhập.</li>
+   <li>Một số tệp Excel có lỗi cột cao độ trong bảng lún bước 1 (một phân tố bị tính dày 2 m thay vì 1 m) hoặc phân tố trên cùng dày 1,8 m; web chia phân tố tự động và nhất quán.</li>
+   <li>Khi thời gian chờ bằng 0, công thức chuỗi trong Excel vẫn cho Uv ≈ 19 %; web cho 0.</li>
+   <li>Lớp ký hiệu "4a", "7a" trong Excel không tra được loại đất (lỗi VLOOKUP) nên bị bỏ qua khi tính lún tức thời; web tính đủ.</li></ul></div>`;
+}
+
+// ====== vẽ ======
+function setupCanvas(cv) {
+  const r = devicePixelRatio || 1, w = cv.clientWidth || 600, h = +cv.getAttribute('height');
+  cv.width = w * r; cv.height = h * r; cv.style.height = h + 'px';
+  const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  g.font = '11px Segoe UI, system-ui, sans-serif'; return { g, w, h };
+}
+function drawSection(cv) {
+  if (!cv || !R) return; const { g, w, h } = setupCanvas(cv); const H = R.hinh_hoc, t = P.thong_so;
+  const zTop = Math.max(H.z2, H.z1, t.z_bai) + 1, zBot = H.zBot - 1.5;
+  const X0 = 70, X1 = w - 150, Y = z => 16 + (zTop - z) / (zTop - zBot) * (h - 40);
+  const ink = css('--ink'), muted = css('--muted');
+  // lớp đất
+  R.lop.forEach((L, i) => { g.fillStyle = L.loai === 'roi' ? css('--sand') : (i % 2 ? css('--clay2') : css('--clay')); g.fillRect(X0, Y(L.top), X1 - X0, Y(L.bot) - Y(L.top));
+    g.strokeStyle = css('--line'); g.strokeRect(X0, Y(L.top), X1 - X0, Y(L.bot) - Y(L.top));
+    if (Y(L.bot) - Y(L.top) > 12) { g.fillStyle = ink; g.fillText(`Lớp ${L.ten}${L.mo_ta ? ': ' + L.mo_ta : ''}`.slice(0, 60), X0 + 8, (Y(L.top) + Y(L.bot)) / 2 + 4); } });
+  // đắp và gia tải
+  const fill = (z0, z1, col, lab) => { if (z1 <= z0) return; g.fillStyle = col; g.fillRect(X0 + 30, Y(z1), X1 - X0 - 60, Y(z0) - Y(z1)); g.strokeStyle = css('--fill-edge'); g.strokeRect(X0 + 30, Y(z1), X1 - X0 - 60, Y(z0) - Y(z1)); g.fillStyle = ink; g.fillText(lab, X0 + 40, (Y(z0) + Y(z1)) / 2 + 4); };
+  fill(t.zBH, t.zFL, css('--fill'), 'Cát san lấp tới ' + nf(t.zFL) + ' m');
+  g.globalAlpha = 0.75; fill(t.zFL, H.z1, css('--fill'), 'Gia tải bước 1 tới ' + nf(H.z1) + ' m'); fill(Math.max(H.z1, t.zFL), H.z2, css('--sand'), 'Gia tải bước 2 tới ' + nf(H.z2) + ' m'); g.globalAlpha = 1;
+  // PVD
+  g.strokeStyle = css('--pvd'); g.lineWidth = 1.2;
+  const n = Math.floor((X1 - X0 - 60) / 18);
+  for (let i = 1; i < n; i++) { const x = X0 + 30 + i * 18; g.beginPath(); g.moveTo(x, Y(P.pvd.zPVD)); g.lineTo(x, Y(H.zToe)); g.stroke(); }
+  g.lineWidth = 1;
+  if (R.giai_phap === 'vacuum') { g.strokeStyle = css('--bad'); g.setLineDash([6, 3]); g.beginPath(); g.moveTo(X0 + 30, Y(t.zFL) - 2); g.lineTo(X1 - 30, Y(t.zFL) - 2); g.stroke(); g.setLineDash([]); g.fillStyle = css('--bad'); g.fillText('Màng kín, hút chân không ' + nf(H.Pvac, 0) + ' kPa', X1 - 245, Y(t.zFL) + 14); }
+  // mực nước
+  g.strokeStyle = css('--water'); g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X0 - 10, Y(t.zw)); g.lineTo(X1 + 10, Y(t.zw)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = css('--water'); g.fillText('MNTK ' + nf(t.zw), X1 + 14, Y(t.zw) + 4);
+  // trục cao độ
+  g.fillStyle = muted; g.strokeStyle = css('--line');
+  for (let z = Math.ceil(zBot / 2) * 2; z <= zTop; z += 2) { g.beginPath(); g.moveTo(X0 - 5, Y(z)); g.lineTo(X0, Y(z)); g.stroke(); g.fillText(nf(z, 0), X0 - 30, Y(z) + 4); }
+  g.fillText('Cao độ (m)', 4, 12);
+  const mark = (z, lab) => { g.fillStyle = ink; g.fillText(lab + ' ' + nf(z), X1 + 14, Y(z) + 4); g.strokeStyle = muted; g.beginPath(); g.moveTo(X1, Y(z)); g.lineTo(X1 + 10, Y(z)); g.stroke(); };
+  mark(t.zBH, 'Mặt hố khoan'); if (H.hBelow > 0.3) { mark(H.zToe, 'Mũi PVD'); mark(H.zBot, 'Đáy lớp tính lún'); } else mark(H.zBot, 'Mũi PVD = đáy lớp tính lún');
+}
+function niceTicks(a, b, n = 5) {
+  const span = (b - a) || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(m => span / m <= n) || 10 * mag;
+  const t = []; for (let v = Math.floor(a / st) * st; v <= b + st * 0.999; v += st) t.push(+v.toFixed(10)); return t;
+}
+function lineChart(cv, series, opt) {
+  if (!cv) return; const { g, w, h } = setupCanvas(cv); const pad = { l: 56, r: 14, t: 10, b: 34 };
+  const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1]));
+  if (!xs.length) return;
+  let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x1 === x0) x1 = x0 + 1;
+  const yt = niceTicks(Math.min(0, ...ys), Math.max(...ys) || 1), y0 = yt[0], y1 = yt[yt.length - 1];
+  const X = x => pad.l + (x - x0) / (x1 - x0) * (w - pad.l - pad.r), Yy = y => opt.invert ? pad.t + (y - y0) / (y1 - y0) * (h - pad.t - pad.b) : h - pad.b - (y - y0) / (y1 - y0) * (h - pad.t - pad.b);
+  g.strokeStyle = css('--line2'); g.fillStyle = css('--muted');
+  for (const y of yt) { g.beginPath(); g.moveTo(pad.l, Yy(y)); g.lineTo(w - pad.r, Yy(y)); g.stroke(); g.fillText(nf(y, opt.yd ?? 0), 6, Yy(y) + 4); }
+  if (opt.yl) g.fillText(opt.yl, pad.l + 4, h - pad.b - 4 - (opt.invert ? 0 : h - pad.t - pad.b - 12));
+  for (let i = 0; i <= 6; i++) { const x = x0 + (x1 - x0) * i / 6; g.fillText(nf(x, opt.xd ?? 0), X(x) - 10, h - pad.b + 16); }
+  g.fillText(opt.xl, w / 2 - 40, h - 4); g.save(); g.translate(12, h / 2 + 30); g.restore();
+  for (const s of series) { g.strokeStyle = s.c; g.lineWidth = s.w || 2; g.setLineDash(s.dash || []); g.beginPath(); s.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Yy(p[1])) : g.moveTo(X(p[0]), Yy(p[1]))); g.stroke(); g.setLineDash([]);
+    if (s.dots) { g.fillStyle = s.c; s.pts.forEach(p => { g.beginPath(); g.arc(X(p[0]), Yy(p[1]), 3, 0, 7); g.fill(); }); } }
+  g.lineWidth = 1;
+}
+function redrawCanvases() {
+  if (!R) return;
+  drawSection($('#cvSec'));
+  const c = R.duong_lun.map(p => [p[0], p[1] * 100]), tEnd = c[c.length - 1][0];
+  lineChart($('#cvCurve'), [{ pts: c, c: css('--s1') }, { pts: [[0, R.khai_thac.Sreq * 100], [tEnd, R.khai_thac.Sreq * 100]], c: css('--s2'), dash: [6, 4], w: 1.5 }], { xl: 'Thời gian (ngày)', yl: 'Lún (cm)', invert: true });
+  if (SENSR && $('#cvSens')) lineChart($('#cvSens'), [{ pts: SENSR.rows.filter(r => r.Sremain != null).map(r => [r.v, r.Sremain * 100]), c: css('--s1'), dots: true },
+    { pts: [[Math.min(...SENSR.vals), P.thong_so.Sa * 100], [Math.max(...SENSR.vals), P.thong_so.Sa * 100]], c: css('--s2'), dash: [6, 4], w: 1.5 }], { xl: SENS[SENSR.key][0], xd: 2, yd: 1 });
+}
+addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(redrawCanvases, 150); });
+
+// ====== xuất tệp ======
+function download(name, data, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const fname = ext => (P.ho_khoan || 'du-an').replace(/[^\w\-]+/g, '_') + '_' + P.giai_phap + ext;
+function docHTML() {
+  const sec = $('#cvSec'), img = sec ? sec.toDataURL('image/png') : '';
+  const pages = ['tq', 'kt', 'gt', 'pv'].map(id => $('#pg_' + id).cloneNode(true));
+  pages.forEach(p => p.querySelectorAll('canvas,.noprint,input,select,button').forEach(n => n.remove()));
+  return `﻿<html><head><meta charset="utf-8"><style>body{font-family:'Times New Roman';font-size:12pt}table{border-collapse:collapse}td,th{border:1px solid #888;padding:2px 5px;font-size:10pt}.card{display:inline-block;border:1px solid #999;margin:3px;padding:4px 8px;width:30%}.v{font-size:14pt;font-weight:bold}</style></head><body>
+  <h1>THUYẾT MINH TÍNH LÚN XỬ LÝ NỀN ĐẤT YẾU</h1><p><b>Dự án:</b> ${esc(P.ten)}<br><b>Hố khoan:</b> ${esc(P.ho_khoan)}<br><b>Giải pháp:</b> ${P.giai_phap === 'vacuum' ? 'Bấc thấm + hút chân không + gia tải' : 'Bấc thấm + gia tải'}<br><b>Ngày tính:</b> ${new Date().toLocaleDateString('vi-VN')}</p>
+  ${img ? `<p><img src="${img}" width="600"></p>` : ''}${pages.map(p => p.innerHTML).join('<br>')}</body></html>`;
+}
+function toXLS() {
+  const k = R.khai_thac, g = R.gia_tai;
+  const row = (...c) => '<tr>' + c.map(x => `<td>${typeof x === 'number' ? String(x).replace('.', ',') : esc(x)}</td>`).join('') + '</tr>';
+  let h = '﻿<html><head><meta charset="utf-8"></head><body><table border="1">';
+  h += row('Dự án', P.ten) + row('Hố khoan', P.ho_khoan) + row('Giải pháp', P.giai_phap) + row('');
+  h += row('Đại lượng', 'Giá trị (m)') + row('Siop', k.Si) + row('Scop', k.Sc) + row('Ss', k.Ss) + row('Sop', k.S) + row('Sis (2 bước)', g.buoc1.Si + g.buoc2.Si) + row('St (2 bước)', g.buoc1.St + g.buoc2.St) + row('Sts', g.Sts) + row('Lún dư', g.Sremain) + row('');
+  h += row('Bước', 'Δσz (kPa)', 'tc (ngày)', 'Cv (m2/ngày)', 'Uh', 'Uv', 'U', 'Sis (m)', 'Scs (m)', 'St (m)', 'Sts (m)');
+  for (const [n, s] of [['1 bước', g.mot_buoc], ['Bước 1', g.buoc1], ['Bước 2', g.buoc2]]) h += row(n, s.dsz, s.tc, s.Cv, s.Uh, s.Uv, s.U, s.Si, s.Sc, s.St, s.Sts);
+  h += row('') + row('Lún cố kết khai thác theo phân tố') + row('Lớp', 'Cao độ đáy', 'h', "σ'v", "σ'p", 'Δσz', 'CT', 'Sc (m)');
+  for (const r of k.bang_Sc) h += row(r.lop, r.z, r.h, r.sv, r.sp, r.dsz, r.ct, r.S);
+  return h + '</table></body></html>';
+}
+$('#bSave').onclick = () => download(fname('.json'), JSON.stringify(P, null, 1), 'application/json');
+$('#bOpen').onclick = () => $('#fOpen').click();
+$('#fOpen').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { P = JSON.parse(await f.text()); fillForm(); run(); } catch { showErr('Tệp không đọc được'); } e.target.value = ''; };
+$('#bDoc').onclick = () => R && download(fname('.doc'), docHTML(), 'application/msword');
+$('#bXls').onclick = () => R && download(fname('.xls'), toXLS(), 'application/vnd.ms-excel');
+$('#bPng').onclick = () => { selectTab('tq'); setTimeout(() => $('#cvSec').toBlob(b => download(fname('.png'), b)), 50); };
+$('#bPrint').onclick = () => print();
+$('#bRun').onclick = run;
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') run(); });
+
+async function loadPreset(id) {
+  try { P = (await api('preset', { id })).p; $('#selPreset').value = id; fillForm(); await run(); } catch (e) { showErr(esc(e.message)); }
+}
+$('#selPreset').onchange = e => e.target.value && loadPreset(e.target.value);
+(async () => {
+  buildInputs(); buildShell(); fillForm();
+  try {
+    PRESETS = (await api('presets')).list;
+    const grp = {}; PRESETS.forEach(x => (grp[(x.giai_phap === 'vacuum' ? 'PVD + hút chân không' : 'PVD + gia tải') + ' · tải ' + x.tai] ??= []).push(x));
+    $('#selPreset').innerHTML += Object.entries(grp).map(([k, v]) => `<optgroup label="${k}">${v.map(x => `<option value="${x.id}">${x.bh}</option>`).join('')}</optgroup>`).join('');
+    const hp = new URLSearchParams(location.hash.slice(1));
+    await loadPreset(PRESETS.some(x => x.id === hp.get('mau')) ? hp.get('mau') : 'Surcharge_4T_BH06');
+    if (hp.get('tab')) selectTab(hp.get('tab'));
+  } catch (e) { showErr(esc(e.message)); run(); }
+})();
+</script>
+</body></html>

@@ -1,0 +1,11 @@
+{
+  "name": "lun-pvd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tính lún nền đất yếu xử lý bằng bấc thấm + gia tải / hút chân không (Cảng Liên Chiểu)",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/validate_excel.js"
+  },
+  "engines": { "node": ">=20" }
+}
